@@ -12,7 +12,6 @@ description: >-
   "what is breaking out", "opening range breakouts", "scan for bull flags",
   "oversold stocks", "pre-market scan", "build my watchlist", "what should I
   look at today", or at the start of a trading day before $trader-news.
-argument-hint: "[universe | daily | orb] [--at HH:MM]"
 ---
 
 Run commands from the repository root using the selected Python environment. On Windows, use `py -3` if `python` is unavailable.
@@ -26,7 +25,7 @@ setup on a chart is not a prediction. Most people who day trade lose money;
 the scanner does not change that. It only saves you from flipping through
 5,000 charts by hand.
 
-```bash
+```text
 python "trader-scanner/scan.py" universe                       # -> trader/universe.txt
 python "trader-scanner/scan.py" daily                          # before the open -> trader/watchlist.json
 python "trader-scanner/scan.py" daily --symbols TSLA,NVDA,AMD  # or --watchlist FILE, --limit 200

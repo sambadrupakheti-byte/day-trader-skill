@@ -10,7 +10,6 @@ description: >-
   the user says "any news on TSLA", "why is this moving", "what's the news on
   my watchlist", "morning briefing", "pre-market news", "monitor the news",
   "did anything break", "check the 8-Ks", or after $trader-scanner finds setups.
-argument-hint: "[tickers]"
 ---
 
 Run commands from the repository root using the selected Python environment. On Windows, use `py -3` if `python` is unavailable.
@@ -25,7 +24,7 @@ headline and a move sit side by side.
 
 Tool in this folder (standard library Python, no keys):
 
-```bash
+```text
 python "trader-news/news.py"                         # watchlist + plan + portfolio
 python "trader-news/news.py" --tickers TSLA NVDA --hours 12
 python "trader-news/news.py" --no-sec --json

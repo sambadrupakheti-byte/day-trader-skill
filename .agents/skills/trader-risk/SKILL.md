@@ -2,7 +2,7 @@
 name: trader-risk
 description: >-
   Risk Manager. Checks every trade against your limits and stops anything
-  over them, before it can reach the broker. For a day trade: a stop is
+  over them, before a simulated fill can be recorded. For a day trade: a stop is
   required, the loss at the stop must fit your max loss per trade (measured
   from the higher of the plan's entry and a fresh price), reward:risk must
   meet your minimum, the day's total risk must fit your daily loss limit, no
@@ -15,7 +15,6 @@ description: >-
   an order that passed. Use when the user says "check my order", "is this
   safe", "risk check", "does this break my rules", "can I take this trade",
   "how much have I risked today", or before $trader-broker, always.
-argument-hint: "[path to orders.json]"
 ---
 
 Run commands from the repository root using the selected Python environment. On Windows, use `py -3` if `python` is unavailable.
@@ -28,7 +27,7 @@ BLOCK is final for that order: it does not go to the user for a yes, and it
 does not go to the broker. Most people who day trade lose money. These limits
 keep each loss and each day's losses small. They do not make a trade win.
 
-```bash
+```text
 python "trader-risk/check.py"                           # trader/ files; writes trader/state/risk.json
 python "trader-risk/check.py" --json
 python "trader-risk/check.py" --no-write                # look without recording
@@ -61,7 +60,7 @@ batch that is fine order by order but breaks a limit together is caught.
 
 | check | blocks when |
 | --- | --- |
-| format | no symbol, side not buy or sell, both or neither of qty and notional, a notional order that is not market + day (Alpaca's rule), a limit order with no limit price; a bracket that is not whole shares, not `day` or `gtc`, or misses its stop-loss or take-profit |
+| format | no symbol, side not buy or sell, both or neither of qty and notional, a notional order that is not market + day (paper order schema), a limit order with no limit price; a bracket that is not whole shares, not `day` or `gtc`, or misses its stop-loss or take-profit |
 | asset | an option symbol while `allow_options` is false; crypto or anything that is not a US stock or ETF ticker |
 | short | a sell of more than you hold (`allow_short` false) |
 | blocked | (entries) the ticker is on the `blocked` list |

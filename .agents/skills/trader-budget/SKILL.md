@@ -12,7 +12,6 @@ description: >-
   trade", "how much should I buy", "I have $5,000", "I only want to risk $50
   a trade", "set my rules", "keep 10% in cash", or after $trader-exit writes
   a plan.
-argument-hint: "[budget in dollars]"
 ---
 
 Run commands from the repository root using the selected Python environment. On Windows, use `py -3` if `python` is unavailable.
@@ -26,7 +25,7 @@ proposal only. trader-risk checks it and trader-broker asks the user yes or
 no. Day trading loses most people money. Sizing to a max loss keeps each
 loss small; it does not make a trade win.
 
-```bash
+```text
 python "trader-budget/size.py"                        # trader/plan.json + trader/config.json
 python "trader-budget/size.py" --write                # write trader/orders.json
 python "trader-budget/size.py" --limit --write        # a limit order at the plan's entry
@@ -65,7 +64,7 @@ If `trader/config.json` does not exist, copy `config.example.json` into
 
 ## Step 2: size the trade
 
-```bash
+```text
 python "trader-budget/size.py" --write
 ```
 

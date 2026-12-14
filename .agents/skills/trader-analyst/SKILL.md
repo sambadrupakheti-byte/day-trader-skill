@@ -11,7 +11,6 @@ description: >-
   changed this quarter", "is revenue growing", "check the 10-Q", "compare
   margins", "sum up the call", "does it report this week", or before trading
   a stock around its earnings.
-argument-hint: "[tickers]"
 ---
 
 Run commands from the repository root using the selected Python environment. On Windows, use `py -3` if `python` is unavailable.
@@ -26,7 +25,7 @@ trade: what did the last report say, and is the next one inside this trade?
 
 Tool in this folder (standard library Python, no keys):
 
-```bash
+```text
 python "trader-analyst/facts.py" --help
 ```
 
@@ -75,7 +74,7 @@ email. It refuses to call SEC without one.
 1. Run it for the companies in question (or the tickers on
    `trader/watchlist.json`):
 
-   ```bash
+   ```text
    python "trader-analyst/facts.py" TSLA
    python "trader-analyst/facts.py" TSLA NVDA AMD --metrics trader/metrics.json
    ```

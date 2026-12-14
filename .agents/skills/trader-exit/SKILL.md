@@ -12,7 +12,6 @@ description: >-
   "where's my stop", "set my stop and target", "plan the exit", "when do I get
   out", "stop loss", "what's my R", "risk reward", or right after
   $trader-entry triggers, before $trader-timemachine.
-argument-hint: "[--stop or-mid|or-low|price:X|pct:X|atr:K] [--target 2R|1R|price:X]"
 ---
 
 Run commands from the repository root using the selected Python environment. On Windows, use `py -3` if `python` is unavailable.
@@ -26,7 +25,7 @@ anything in the middle of a fast move. A stop is a plan, not a guarantee: a
 gap or a fast market can fill past it. Day trading loses most people money,
 and a neat plan does not change that.
 
-```bash
+```text
 python "trader-exit/exit.py" plan                          # trader/entry.json: midpoint stop, 2R target
 python "trader-exit/exit.py" plan --stop or-mid --target 1R --write
 python "trader-exit/exit.py" plan --stop atr:1.5           # needs the session's bars (Yahoo or --offline)

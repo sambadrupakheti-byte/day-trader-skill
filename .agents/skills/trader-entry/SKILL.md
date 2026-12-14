@@ -12,7 +12,6 @@ description: >-
   TSLA", "has it broken out", "did it break the opening range", "entry
   signal", "time my entry", "check my watchlist", or after $trader-scanner
   and $trader-news, before $trader-exit.
-argument-hint: "[TICKER] [--setup orb|level] [--interval 5m|1m]"
 ---
 
 Run commands from the repository root using the selected Python environment. On Windows, use `py -3` if `python` is unavailable.
@@ -26,7 +25,7 @@ CLOSES above it is. Then it says the time and the price, writes them down for
 the Exit Planner, and stops. It never buys anything. Day trading loses most
 people money, and a clean signal does not change that.
 
-```bash
+```text
 python "trader-entry/entry.py" check TSLA                  # 15-minute opening range, 5-minute bars
 python "trader-entry/entry.py" check TSLA --write          # also save trader/entry.json
 python "trader-entry/entry.py" check TSLA --setup level --level 371.20

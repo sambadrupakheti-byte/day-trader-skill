@@ -13,7 +13,6 @@ description: >-
   "watch my stop", "watch my trade", "remind me to close by 3:55", "is the
   market open", "when does the market open", "get me a price", or right
   after $trader-exit writes a plan.
-argument-hint: "[ticker] [price]"
 ---
 
 Run commands from the repository root using the selected Python environment. On Windows, use `py -3` if `python` is unavailable.
@@ -25,7 +24,7 @@ chart. An alert is information, never an order: when a stop alert rings,
 nothing is sold by this skill. With a bracket order the stop-loss and the
 take-profit are scenario levels. Alerts flag crossings for manual review.
 
-```bash
+```text
 python "trader-alerts/alerts.py" clock                          # NYSE open or closed, next open
 python "trader-alerts/alerts.py" add --from-plan                # stop, target, flat by close from trader/plan.json
 python "trader-alerts/alerts.py" add --opening-bell

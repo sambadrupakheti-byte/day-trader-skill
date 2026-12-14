@@ -13,7 +13,6 @@ description: >-
   carlo", "backtest this setup", "how often does this hit the target", "is
   this a coin flip", or after $trader-exit writes a plan, before
   $trader-budget.
-argument-hint: "[path to plan.json, or TICKER]"
 ---
 
 Run commands from the repository root using the selected Python environment. On Windows, use `py -3` if `python` is unavailable.
@@ -29,13 +28,12 @@ rule on every past session. It is a simulation built from the stock's own
 recent bars, not a prediction. Day trading loses most people money, and a
 good-looking replay does not change that.
 
-```bash
+```text
 python "trader-timemachine/timemachine.py" run                    # trader/plan.json, 10,000 replays, seed 19
 python "trader-timemachine/timemachine.py" run --write            # also save trader/timemachine.json
 python "trader-timemachine/timemachine.py" run --until 15:55      # end each replay at your flat-by time
 python "trader-timemachine/timemachine.py" run --json
-python "trader-timemachine/timemachine.py" run --symbol TSLA --date 2026-10-19 \
-    --entry 364.18 --stop 358.32 --target 370.04 --entry-time "10:15 AM"
+python "trader-timemachine/timemachine.py" run --symbol TSLA --date 2026-10-19   --entry 364.18 --stop 358.32 --target 370.04 --entry-time "10:15 AM"
 python "trader-timemachine/timemachine.py" chart --from           # ASCII fan chart of the saved run
 ```
 

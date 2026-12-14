@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-22.04]
         python: ['3.8', '3.13']
     runs-on: ${{ matrix.os }}
     steps:
@@ -20,3 +20,19 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -X utf8 -m unittest discover -s tests -v
+      - name: Simulate a historical order
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force trader | Out-Null
+          Copy-Item trader-budget/config.example.json trader/config.json
+          Copy-Item tests/fixtures/trader-risk/orders-tsla.json trader/orders.json
+          python trader-risk/check.py --now "2026-10-19 10:15"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python trader-broker/ticket.py show --now "2026-10-19 10:15"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python trader-broker/ticket.py approve --index 1 --reply "yes" --now "2026-10-19 10:15"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python trader-broker/ticket.py result --index 1 --status placed --filled-qty 8 --filled-price 364.20 --now "2026-10-19 10:16"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $portfolio = Get-Content trader/portfolio.json -Raw | ConvertFrom-Json
+          if ($portfolio.cash -ne 2086.40 -or $portfolio.positions[0].shares -ne 8) { exit 1 }

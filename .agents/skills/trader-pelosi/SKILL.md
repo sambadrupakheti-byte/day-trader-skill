@@ -11,7 +11,6 @@ description: >-
   Pelosi buying", "track Nancy Pelosi", "Congress trades", "politician stock
   trades", "did any congressman buy X", "alert me when Pelosi files", or
   "run the Pelosi skill".
-argument-hint: "[member name] [--read]"
 ---
 
 Run commands from the repository root using the selected Python environment. On Windows, use `py -3` if `python` is unavailable.
@@ -31,7 +30,7 @@ information here: only public filings, read quickly. Say that every time.
 Tool in this folder (standard library Python; `pdftotext` from poppler is
 optional, to read the PDFs locally):
 
-```bash
+```text
 python "trader-pelosi/ptr.py" --help
 ```
 
@@ -61,7 +60,7 @@ python "trader-pelosi/ptr.py" --help
 
 ## Step 1: what has been filed
 
-```bash
+```text
 python "trader-pelosi/ptr.py" index --member pelosi
 python "trader-pelosi/ptr.py" index --since 2026-10-01        # every member
 python "trader-pelosi/ptr.py" index --member "Josh Gottheimer" --year 2025
@@ -72,7 +71,7 @@ python "trader-pelosi/ptr.py" index --member "Josh Gottheimer" --year 2025
 
 ## Step 2: watch for new ones
 
-```bash
+```text
 python "trader-pelosi/ptr.py" new --member pelosi --read
 ```
 
@@ -85,7 +84,7 @@ is plenty: run it with a manual or scheduled read-only check.
 
 ## Step 3: read a report
 
-```bash
+```text
 python "trader-pelosi/ptr.py" fetch 20035143
 python "trader-pelosi/ptr.py" parse ptr.txt --filed 2026-08-21 --json
 ```
