@@ -79,7 +79,7 @@ day bar by bar without waiting.
 2. Run `entry.py check SYMBOL`. Tell the user the status in one line:
    waiting and how far, triggered at what time and price, or expired.
 3. To wait for it, Run `entry.py watch SYMBOL --until 15:30` in
-   the background, or `entry.py check SYMBOL --write` on a a read-only check every five minutes. `watch` wakes just after each bar closes, prints one line per
+   the background, or `entry.py check SYMBOL --write` as a read-only check every five minutes. `watch` wakes just after each bar closes, prints one line per
    bar, and exits 0 on the trigger (it writes `trader/entry.json`) or 1 when
    the setup expires. Keep the computer awake while it watches: a sleeping
    laptop pauses it, and it catches up, late, when it wakes.

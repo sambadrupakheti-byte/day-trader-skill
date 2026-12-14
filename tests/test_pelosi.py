@@ -40,6 +40,15 @@ class Index(unittest.TestCase):
         self.assertEqual(hers[0]["district"], "CA11")
         self.assertEqual(hers[0]["name"], "Hon. Nancy Pelosi")
 
+    def test_rejects_a_document_id_that_could_escape_the_pdf_directory(self):
+        raw = b"<FinancialDisclosure><Member><DocID>../outside</DocID></Member></FinancialDisclosure>"
+        self.assertEqual(ptr.parse_index(raw, 2026), [])
+        with tempfile.TemporaryDirectory() as tmp:
+            code, _, err = run(["fetch", "../outside", "--pdf-dir", os.path.join(tmp, "pdf")])
+            self.assertEqual(code, 2)
+            self.assertIn("numeric House disclosure document ID", err)
+            self.assertEqual(os.listdir(tmp), [])
+
     def test_member_names_in_any_order(self):
         for m in ("pelosi", "Nancy Pelosi", "Pelosi, Nancy", "PELOSI"):
             self.assertEqual(len(ptr.select(self.rows, [m])), 4, m)

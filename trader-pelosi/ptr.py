@@ -518,8 +518,8 @@ def _run(args):
     if args.cmd == "fetch":
         path, report = _fetch_and_read(args.doc_id, args.year, args.pdf_dir, args.filed)
         if report is None:
-            print("Saved %s. pdftotext is not installed, so read the PDF directly "
-                  "manually or install Poppler and add pdftotext to PATH." % path)
+            print("Saved %s. pdftotext is unavailable. Open the PDF manually "
+                  "or install Poppler and add pdftotext to PATH." % path)
             return 0
         if args.json:
             print(json.dumps(report, indent=2))
