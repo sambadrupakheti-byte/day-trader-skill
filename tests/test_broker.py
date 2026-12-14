@@ -93,16 +93,6 @@ class TicketShape(unittest.TestCase):
         self.assertEqual(ticket.max_loss(no_plan), (None, 358.32))
 
 
-class DesktopConfig(unittest.TestCase):
-    def test_example_is_paper_with_placeholder_keys(self):
-        with open(os.path.join(ROOT, "trader-broker", "claude_desktop_config.example.json")) as fh:
-            server = json.load(fh)["mcpServers"]["alpaca"]
-        self.assertEqual((server["command"], server["args"]), ("uvx", ["alpaca-mcp-server"]))
-        self.assertEqual(server["env"]["ALPACA_PAPER_TRADE"], "true")
-        for k in ("ALPACA_API_KEY", "ALPACA_SECRET_KEY"):
-            self.assertIn("NEVER_IN_CHAT", server["env"][k])
-
-
 class Flow(unittest.TestCase):
     def setUp(self):
         self.d = tempfile.mkdtemp()
@@ -140,11 +130,11 @@ class Flow(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("not ready", err)
 
-    def test_the_full_two_yes_flow(self):
+    def test_the_full_simulated_order_flow(self):
         self.assertEqual(self.run_risk(), 0)
         code, text, _ = run(self.args("show", "--index", "1"))
         self.assertEqual(code, 0)
-        self.assertIn("ORDER 1 of 1, PAPER account, Alpaca", text)
+        self.assertIn("ORDER 1 of 1, LOCAL PAPER SIMULATOR", text)
         for part in TSLA_PLAIN.split(" / "):
             self.assertIn("  " + part + "\n", text)
         self.assertIn("READY: trader-risk PASS", text)
@@ -152,7 +142,7 @@ class Flow(unittest.TestCase):
         self.assertIn('"stop_loss_stop_price": "358.32"', text)
         self.assertNotIn('"plan"', text)
         self.assertNotIn('"why"', text)
-        self.assertIn("Allow once", text)
+        self.assertIn("Simulated order:", text)
 
         code, text, _ = run(self.args("approve", "--index", "1", "--reply", "sure"))
         self.assertEqual(code, 1)
@@ -161,7 +151,7 @@ class Flow(unittest.TestCase):
 
         code, text, _ = run(self.args("approve", "--index", "1", "--reply", "yes"))
         self.assertEqual(code, 0)
-        self.assertIn("place_stock_order", text)
+        self.assertIn("Simulated order:", text)
         self.assertEqual(json.loads(text[text.index("{"):text.rindex("}") + 1]), TSLA_CALL)
         code, _, err = run(self.args("approve", "--index", "1", "--reply", "yes"))
         self.assertEqual(code, 1)
@@ -204,7 +194,7 @@ class Flow(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("SELL 8 shares of TSLA, market order, good for today (flat by 15:55 New York)", text)
         self.assertIn("replaced 1 earlier proposal", text)
-        self.assertIn("cancel_order_by_id", text)
+        self.assertIn("approve this closing ticket", text)
         with open(self.orders) as fh:
             doc = json.load(fh)
         self.assertEqual(ticket.tool_input(doc["orders"][0]),
@@ -232,7 +222,7 @@ class Flow(unittest.TestCase):
         code, text, _ = run(["flatten", "--symbol", "tsla", "--qty", "8", "--orders", self.orders,
                              "--portfolio", self.none, "--plan", self.none, "--config", self.cfg, "--now", NOW])
         self.assertEqual(code, 0)
-        self.assertNotIn("Check it against get_open_position", text)
+        self.assertIn("approve this closing ticket", text)
         self.assertEqual(run(["flatten", "--symbol", "TSLA", "--qty", "0", "--orders", self.orders])[0], 1)
 
     def test_an_edited_order_is_not_ready(self):
@@ -268,7 +258,7 @@ class Flow(unittest.TestCase):
         code, text, _ = run(self.args("show", "--index", "1"))
         self.assertIn("DONE: declined", text)
 
-    def test_ibkr_tickets_send_the_final_yes_to_ibkr(self):
+    def test_legacy_broker_name_still_uses_the_local_simulator(self):
         with open(self.cfg) as fh:
             c = json.load(fh)
         c["broker"] = "ibkr"
@@ -276,9 +266,24 @@ class Flow(unittest.TestCase):
             json.dump(c, fh)
         self.run_risk()
         code, text, _ = run(self.args("show", "--index", "1"))
-        self.assertIn("Interactive Brokers", text)
-        self.assertIn("after you approve it there", text)
+        self.assertEqual(code, 0)
+        self.assertIn("LOCAL PAPER SIMULATOR", text)
         self.assertNotIn("place_stock_order", text)
+
+    def test_live_config_and_invalid_fill_are_rejected(self):
+        self.run_risk()
+        self.assertEqual(run(self.args("approve", "--index", "1", "--reply", "yes"))[0], 0)
+        outcome = self.args("result", "--index", "1", "--status", "placed",
+                            "--filled-qty", "8", "--filled-price", "nan", "--portfolio", self.pf)
+        self.assertEqual(run(outcome)[0], 1)
+        self.assertEqual([r["status"] for r in self.state_doc()["orders"]], ["approved"])
+        self.assertFalse(os.path.exists(self.pf))
+        with open(self.cfg) as fh:
+            config = json.load(fh)
+        config["paper"] = False
+        with open(self.cfg, "w") as fh:
+            json.dump(config, fh)
+        self.assertIn("live execution is disabled", run(self.args("show"))[2])
 
     def test_fill_sell_relieves_the_oldest_lot(self):
         pf = {"cash": 0, "positions": [{"ticker": "KO", "shares": 3, "lots": [

@@ -11,8 +11,9 @@ description: >-
   changed this quarter", "is revenue growing", "check the 10-Q", "compare
   margins", "sum up the call", "does it report this week", or before trading
   a stock around its earnings.
-argument-hint: "[tickers]"
 ---
+
+Run commands from the repository root using the selected Python environment. On Windows, use `py -3` if `python` is unavailable.
 
 # trader-analyst
 
@@ -24,8 +25,8 @@ trade: what did the last report say, and is the next one inside this trade?
 
 Tool in this folder (standard library Python, no keys):
 
-```bash
-python3 "${CLAUDE_SKILL_DIR}/facts.py" --help
+```text
+python "trader-analyst/facts.py" --help
 ```
 
 It needs the SEC User-Agent (`sec_user_agent` in `trader/config.json`, or
@@ -46,7 +47,7 @@ email. It refuses to call SEC without one.
 - Earnings calls: the tool does not fetch transcripts. If the user pastes one
   (or the company's IR page has it), read it and sum up what management said
   changed: guidance, margins, demand, anything they declined to answer.
-- The next report date is not in SEC data. Look for it in `/trader-news`
+- The next report date is not in SEC data. Look for it in `$trader-news`
   headlines or on the company's investor relations page, and say where it
   came from.
 
@@ -73,9 +74,9 @@ email. It refuses to call SEC without one.
 1. Run it for the companies in question (or the tickers on
    `trader/watchlist.json`):
 
-   ```bash
-   python3 "${CLAUDE_SKILL_DIR}/facts.py" TSLA
-   python3 "${CLAUDE_SKILL_DIR}/facts.py" TSLA NVDA AMD --metrics trader/metrics.json
+   ```text
+   python "trader-analyst/facts.py" TSLA
+   python "trader-analyst/facts.py" TSLA NVDA AMD --metrics trader/metrics.json
    ```
 
    `--quarters 8` shows two years, `--json` everything machine-readable,
@@ -87,7 +88,7 @@ email. It refuses to call SEC without one.
    lags), and the links. Plain words, real numbers, no adjectives the numbers
    do not support.
 4. If the next report falls inside the planned trade (an overnight hold, or a
-   report before the open), say it before `/trader-exit` sets the stop: a stop
+   report before the open), say it before `$trader-exit` sets the stop: a stop
    does not protect against a gap, the stock can open past it.
 
 ## Example: the reel's stock
@@ -119,5 +120,5 @@ so the summary read that 10-Q directly.
 ## Safety
 
 Education and tooling, not financial advice. This skill only reads filings.
-Nothing places an order except `/trader-broker`, after `/trader-risk` passes
+Local simulation through `$trader-broker` requires that `$trader-risk` passes
 and the user types an explicit yes for that order.

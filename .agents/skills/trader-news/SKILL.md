@@ -9,9 +9,10 @@ description: >-
   analyst, deal, halt, regulatory, macro...) and never repeats one. Use when
   the user says "any news on TSLA", "why is this moving", "what's the news on
   my watchlist", "morning briefing", "pre-market news", "monitor the news",
-  "did anything break", "check the 8-Ks", or after /trader-scanner finds setups.
-argument-hint: "[tickers]"
+  "did anything break", "check the 8-Ks", or after $trader-scanner finds setups.
 ---
+
+Run commands from the repository root using the selected Python environment. On Windows, use `py -3` if `python` is unavailable.
 
 # trader-news
 
@@ -23,10 +24,10 @@ headline and a move sit side by side.
 
 Tool in this folder (standard library Python, no keys):
 
-```bash
-python3 "${CLAUDE_SKILL_DIR}/news.py"                         # watchlist + plan + portfolio
-python3 "${CLAUDE_SKILL_DIR}/news.py" --tickers TSLA NVDA --hours 12
-python3 "${CLAUDE_SKILL_DIR}/news.py" --no-sec --json
+```text
+python "trader-news/news.py"                         # watchlist + plan + portfolio
+python "trader-news/news.py" --tickers TSLA NVDA --hours 12
+python "trader-news/news.py" --no-sec --json
 ```
 
 ## What it reads and writes
@@ -61,7 +62,7 @@ python3 "${CLAUDE_SKILL_DIR}/news.py" --no-sec --json
 
 ## Steps
 
-1. Run the check: `python3 "${CLAUDE_SKILL_DIR}/news.py"`. Exit code 1 means
+1. Run the check: `python "trader-news/news.py"`. Exit code 1 means
    nothing new. `--all` shows items already seen, `--json` gives everything
    machine readable, `--dry-run` leaves the state alone.
 2. Read the items that matter: every `!` filing, anything tagged earnings,
@@ -69,12 +70,11 @@ python3 "${CLAUDE_SKILL_DIR}/news.py" --no-sec --json
 3. Write a short brief, per ticker: what happened, the source and link, the
    move, and one line on why it matters to the setup (for example "earnings
    are this week: an overnight gap can jump past any stop").
-4. If a story changes the picture, say so before `/trader-entry` and
-   `/trader-exit`: an earnings date inside the trade, a halt, an offering.
+4. If a story changes the picture, say so before `$trader-entry` and
+   `$trader-exit`: an earnings date inside the trade, a halt, an offering.
    Never act on a headline alone.
 
-During the session: `/loop 15m /trader-news`, or a scheduled task each
-morning before the open.
+During the session, rerun the news command when you need a fresh report.
 
 ## Example: the reel
 
@@ -100,5 +100,4 @@ ticker has no news, say so rather than padding the brief.
 ## Safety
 
 Education and tooling, not financial advice. This skill only reads and
-reports. Nothing places an order except `/trader-broker`, after
-`/trader-risk` passes and the user types an explicit yes for that order.
+reports. Use `$trader-broker` for local simulation after `$trader-risk` passes and the user explicitly approves the order.

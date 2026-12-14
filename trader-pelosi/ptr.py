@@ -16,7 +16,7 @@ Where the data comes from:
     (a ZIP with <YEAR>FD.xml: one <Member> per filing, FilingType P = PTR).
   - Each PTR: https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/<YEAR>/<DocID>.pdf
   - Reading a PDF needs `pdftotext` (poppler) if you want rows from this tool.
-    Without it, the tool prints the PDF path and Claude reads the PDF itself.
+    Without it, the tool prints the PDF path and open the PDF manually.
 
 What a PTR is, and is not:
   - It is a PUBLIC disclosure under the STOCK Act, due within 30 days of the
@@ -79,11 +79,17 @@ def iso(mdy):
         return None
 
 
+MAX_DOWNLOAD = 32 * 1024 * 1024
+
+
 def download(url, timeout=60):
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return resp.read()
+            data = resp.read(MAX_DOWNLOAD + 1)
+            if len(data) > MAX_DOWNLOAD:
+                raise PtrError("House disclosure exceeds the download limit")
+            return data
     except urllib.error.HTTPError as exc:
         raise PtrError("HTTP %s for %s" % (exc.code, url))
     except urllib.error.URLError as exc:
@@ -93,11 +99,18 @@ def download(url, timeout=60):
 def read_index_bytes(data):
     """Index XML bytes from the ZIP (or the XML itself)."""
     if data[:2] == b"PK":
-        with zipfile.ZipFile(io.BytesIO(data)) as z:
-            names = [n for n in z.namelist() if n.lower().endswith(".xml")]
-            if not names:
-                raise PtrError("no XML inside the ZIP (files: %s)" % ", ".join(z.namelist()))
-            return z.read(names[0])
+        try:
+            with zipfile.ZipFile(io.BytesIO(data)) as archive:
+                xml = next((item for item in archive.infolist() if item.filename.lower().endswith(".xml")), None)
+                if xml is None or xml.file_size > MAX_DOWNLOAD:
+                    raise PtrError("ZIP must contain an XML index within the download limit")
+                with archive.open(xml) as source:
+                    result = source.read(MAX_DOWNLOAD + 1)
+                if len(result) > MAX_DOWNLOAD:
+                    raise PtrError("House disclosure index exceeds the download limit")
+                return result
+        except (zipfile.BadZipFile, RuntimeError, NotImplementedError) as exc:
+            raise PtrError("could not read the House disclosure ZIP: %s" % exc)
     return data
 
 
@@ -112,7 +125,12 @@ def parse_index(xml_bytes, year):
         f = {c.tag: (c.text or "").strip() for c in m}
         doc = f.get("DocID", "")
         kind = f.get("FilingType", "")
-        y = int(f.get("Year") or year)
+        if not re.fullmatch(r"[0-9]{1,12}", doc):
+            continue
+        try:
+            y = int(f.get("Year") or year)
+        except ValueError:
+            continue
         url = (PTR_URL if kind == "P" else FD_URL) % (y, doc)
         name = " ".join(x for x in (f.get("Prefix"), f.get("First"), f.get("Last"),
                                     f.get("Suffix")) if x)
@@ -456,6 +474,8 @@ def _parser():
 
 
 def _fetch_and_read(doc_id, year, pdf_dir, filed=None):
+    if not re.fullmatch(r"[0-9]{1,12}", doc_id):
+        raise PtrError("expected a numeric House disclosure document ID")
     os.makedirs(pdf_dir, exist_ok=True)
     path = os.path.join(pdf_dir, "%s.pdf" % doc_id)
     if not os.path.isfile(path):
@@ -498,8 +518,8 @@ def _run(args):
     if args.cmd == "fetch":
         path, report = _fetch_and_read(args.doc_id, args.year, args.pdf_dir, args.filed)
         if report is None:
-            print("Saved %s. pdftotext is not installed, so read the PDF directly "
-                  "(Claude can open it), or install poppler (brew install poppler)." % path)
+            print("Saved %s. pdftotext is unavailable. Open the PDF manually "
+                  "or install Poppler and add pdftotext to PATH." % path)
             return 0
         if args.json:
             print(json.dumps(report, indent=2))

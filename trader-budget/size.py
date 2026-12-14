@@ -75,7 +75,7 @@ DEFAULTS = {
     "no_entries_after": "15:30",
     "flat_by": "15:55",
     "fractional": False,
-    "broker": "alpaca",
+    "broker": "simulator",
     "paper": True,
     "blocked": [],
     "allow_options": False,
@@ -176,9 +176,10 @@ def load_config(path):
 
 def _f(x):
     try:
-        return float(x)
-    except (TypeError, ValueError):
+        value = float(x)
+    except (TypeError, ValueError, OverflowError):
         return None
+    return value if not isinstance(x, bool) and math.isfinite(value) else None
 
 
 def parse_weights(data):

@@ -42,6 +42,7 @@ import argparse
 import datetime as _dt
 import email.utils
 import gzip
+import io
 import hashlib
 import json
 import os
@@ -181,14 +182,20 @@ class Fetcher(object):
         req = urllib.request.Request(url, headers=headers)
         try:
             with urllib.request.urlopen(req, timeout=30) as resp:
-                data = resp.read()
+                limit = 32 * 1024 * 1024
+                data = resp.read(limit + 1)
                 if resp.headers.get("Content-Encoding") == "gzip":
-                    data = gzip.decompress(data)
+                    with gzip.GzipFile(fileobj=io.BytesIO(data)) as archive:
+                        data = archive.read(limit + 1)
+                if len(data) > limit:
+                    raise NewsError("response exceeds the size limit for %s" % url)
                 return data
         except urllib.error.HTTPError as exc:
             raise NewsError("HTTP %s for %s" % (exc.code, url))
         except urllib.error.URLError as exc:
             raise NewsError("could not reach %s: %s" % (url, exc.reason))
+        except (OSError, EOFError) as exc:
+            raise NewsError("could not read response from %s: %s" % (url, exc))
 
 
 def yahoo_symbol(ticker):
@@ -506,7 +513,7 @@ def main(argv=None):
     else:
         watch = watch_from_files(args.portfolio, args.watchlist, args.plan)
     if not watch:
-        print("news: no tickers. Pass --tickers, or run /trader-scanner first (it writes "
+        print("news: no tickers. Pass --tickers, or run $trader-scanner first (it writes "
               "trader/watchlist.json).", file=sys.stderr)
         return 2
     now = parse_time(args.now) if args.now else _dt.datetime.now(_dt.timezone.utc)

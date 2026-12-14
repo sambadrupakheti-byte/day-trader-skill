@@ -6,14 +6,15 @@ description: >-
   the whole shares that fit inside four limits (max loss per trade, position
   cap, max order, cash after your buffer), says which limit decided it, and
   writes ONE bracket order (entry, stop-loss, take-profit) to
-  trader/orders.json in the exact shape of Alpaca's place_stock_order. A stop
+  trader/orders.json in the exact shape of the local paper order schema. A stop
   too far away for your max loss is a plain refusal, not a smaller order.
   Nothing is placed. Use when the user says "how many shares", "size this
   trade", "how much should I buy", "I have $5,000", "I only want to risk $50
-  a trade", "set my rules", "keep 10% in cash", or after /trader-exit writes
+  a trade", "set my rules", "keep 10% in cash", or after $trader-exit writes
   a plan.
-argument-hint: "[budget in dollars]"
 ---
+
+Run commands from the repository root using the selected Python environment. On Windows, use `py -3` if `python` is unavailable.
 
 # trader-budget
 
@@ -24,14 +25,12 @@ proposal only. trader-risk checks it and trader-broker asks the user yes or
 no. Day trading loses most people money. Sizing to a max loss keeps each
 loss small; it does not make a trade win.
 
-`${CLAUDE_SKILL_DIR}` below is this skill's folder (where this SKILL.md lives).
-
-```bash
-python3 "${CLAUDE_SKILL_DIR}/size.py"                        # trader/plan.json + trader/config.json
-python3 "${CLAUDE_SKILL_DIR}/size.py" --write                # write trader/orders.json
-python3 "${CLAUDE_SKILL_DIR}/size.py" --limit --write        # a limit order at the plan's entry
-python3 "${CLAUDE_SKILL_DIR}/size.py" --limit 364.00 --json  # a limit order at 364.00
-python3 "${CLAUDE_SKILL_DIR}/size.py" --weights AAPL=40,KO=60 --config split.json   # weights mode, below
+```text
+python "trader-budget/size.py"                        # trader/plan.json + trader/config.json
+python "trader-budget/size.py" --write                # write trader/orders.json
+python "trader-budget/size.py" --limit --write        # a limit order at the plan's entry
+python "trader-budget/size.py" --limit 364.00 --json  # a limit order at 364.00
+python "trader-budget/size.py" --weights AAPL=40,KO=60 --config split.json   # weights mode, below
 ```
 
 `--now "2026-10-19 10:15"` pins the clock (New York time). A plan for
@@ -65,11 +64,11 @@ If `trader/config.json` does not exist, copy `config.example.json` into
 
 ## Step 2: size the trade
 
-```bash
-python3 "${CLAUDE_SKILL_DIR}/size.py" --write
+```text
+python "trader-budget/size.py" --write
 ```
 
-Whole shares only: Alpaca takes no fractions in a bracket order. The size is
+Whole shares only: the paper bracket model uses whole shares in a bracket order. The size is
 the smallest of four limits:
 
 | limit | shares |
@@ -95,7 +94,7 @@ the reason to the user in one line.
 Show the four limits, which one decided the size, the shares, the dollars
 and the max loss at the stop. Say plainly that a stop is an order, not a
 promise: in a fast market it can fill below the stop. Then hand over to
-`/trader-risk`.
+`$trader-risk`.
 
 ## Example: the reel
 
@@ -121,7 +120,7 @@ share. The example config: $5,000 budget, 10% cash buffer, $50 max loss.
 ```
 
 `why` and `plan` are notes for trader-risk and trader-broker. They are never
-sent to Alpaca. With the stop at 300.00 instead, one share would risk 64.18,
+included in the simulated order payload. With the stop at 300.00 instead, one share would risk 64.18,
 more than the $50 max loss: no order. At 10:52 the real quote was 366.48, so
 the same plan sizes to 6 shares at 8.16 a share, and reward:risk falls to
 0.44: refused, because the move it was waiting for has mostly happened.
@@ -146,7 +145,7 @@ a separate config (`--config`) for a long-term split.
 - Never size money the user has not said is for this. Ask for the budget and the max loss.
 - Every number comes from the config, the plan or the prices. Nothing is guessed.
 - No projections: never say what a trade will make. A target is a plan, not a forecast.
-- Free Yahoo prices are unofficial and can lag. The broker's price is the one that fills.
+- Free Yahoo prices are unofficial and can lag. Choose and label a separate simulated fill price.
 
 ## What it never does
 
@@ -157,10 +156,6 @@ margin or short positions.
 ## Safety
 
 - Education and tooling, not financial advice. A PASS is a rules check, not a recommendation.
-- Paper trading by default (`"paper": true`). Going live is the user's own decision, in their own config.
-- Nothing in this pack places an order except trader-broker, and only when all three hold: trader-risk
-  passed that exact order today, the user typed an explicit yes for that one order in the chat, and the
-  user clicked Allow once on Claude's own card because the order tool is set to "Needs approval"
-  (Customize > Connectors > tool permissions). Never set an order tool to "Always allow".
+- Paper trading uses the local simulator exclusively.
+- Local paper simulation only. Require a same-day risk PASS and the user's explicit yes for each simulated order.
 - No options, margin, short selling or leverage unless the config allows it and the user confirms.
-- Broker keys live in environment variables or the Claude Desktop config, never in the chat.

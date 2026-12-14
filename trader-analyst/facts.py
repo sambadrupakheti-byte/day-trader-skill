@@ -42,6 +42,7 @@ Numbers only: this tool never says whether a stock is a buy.
 import argparse
 import datetime as _dt
 import gzip
+import io
 import json
 import os
 import re
@@ -110,15 +111,21 @@ class Fetcher(object):
                                                    "Accept-Encoding": "gzip"})
         try:
             with urllib.request.urlopen(req, timeout=60) as resp:
-                data = resp.read()
+                limit = 32 * 1024 * 1024
+                data = resp.read(limit + 1)
                 if resp.headers.get("Content-Encoding") == "gzip":
-                    data = gzip.decompress(data)
+                    with gzip.GzipFile(fileobj=io.BytesIO(data)) as archive:
+                        data = archive.read(limit + 1)
+                if len(data) > limit:
+                    raise FactsError("response exceeds the size limit for %s" % url)
         except urllib.error.HTTPError as exc:
             if exc.code == 404:
                 raise FactsError("SEC has no data at %s (no XBRL filings for this CIK?)" % url)
             raise FactsError("HTTP %s for %s" % (exc.code, url))
         except urllib.error.URLError as exc:
             raise FactsError("could not reach %s: %s" % (url, exc.reason))
+        except (OSError, EOFError) as exc:
+            raise FactsError("could not read response from %s: %s" % (url, exc))
         return json.loads(data.decode("utf-8"))
 
 
