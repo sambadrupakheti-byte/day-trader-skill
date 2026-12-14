@@ -14,6 +14,8 @@ description: >-
 argument-hint: "[member name] [--read]"
 ---
 
+Run commands from the repository root using the selected Python environment. On Windows, use `py -3` if `python` is unavailable.
+
 # trader-pelosi
 
 Members of Congress have to report their trades, their spouse's and their
@@ -30,7 +32,7 @@ Tool in this folder (standard library Python; `pdftotext` from poppler is
 optional, to read the PDFs locally):
 
 ```bash
-python3 "${CLAUDE_SKILL_DIR}/ptr.py" --help
+python "trader-pelosi/ptr.py" --help
 ```
 
 ## What it reads and writes
@@ -60,9 +62,9 @@ python3 "${CLAUDE_SKILL_DIR}/ptr.py" --help
 ## Step 1: what has been filed
 
 ```bash
-python3 "${CLAUDE_SKILL_DIR}/ptr.py" index --member pelosi
-python3 "${CLAUDE_SKILL_DIR}/ptr.py" index --since 2026-10-01        # every member
-python3 "${CLAUDE_SKILL_DIR}/ptr.py" index --member "Josh Gottheimer" --year 2025
+python "trader-pelosi/ptr.py" index --member pelosi
+python "trader-pelosi/ptr.py" index --since 2026-10-01        # every member
+python "trader-pelosi/ptr.py" index --member "Josh Gottheimer" --year 2025
 ```
 
 `--member` takes a last name, "First Last" or "Last, First", and repeats.
@@ -71,7 +73,7 @@ python3 "${CLAUDE_SKILL_DIR}/ptr.py" index --member "Josh Gottheimer" --year 202
 ## Step 2: watch for new ones
 
 ```bash
-python3 "${CLAUDE_SKILL_DIR}/ptr.py" new --member pelosi --read
+python "trader-pelosi/ptr.py" new --member pelosi --read
 ```
 
 Shows only PTRs not seen at the last check (the first run shows the last 45
@@ -79,13 +81,13 @@ days), downloads and reads them with `--read`, and records them in the state
 file. Exit code 1 means nothing new. In January it also checks last year's
 index. The Clerk rebuilds the index file about once a day (the copy read on
 2026-10-13 was stamped 09:00 that morning), so checking every hour on weekdays
-is plenty: run it with `/loop 1h` or a scheduled task.
+is plenty: run it with a manual or scheduled read-only check.
 
 ## Step 3: read a report
 
 ```bash
-python3 "${CLAUDE_SKILL_DIR}/ptr.py" fetch 20035143
-python3 "${CLAUDE_SKILL_DIR}/ptr.py" parse ptr.txt --filed 2026-08-21 --json
+python "trader-pelosi/ptr.py" fetch 20035143
+python "trader-pelosi/ptr.py" parse ptr.txt --filed 2026-08-21 --json
 ```
 
 `fetch` saves the PDF and, if `pdftotext` is installed, prints the rows. If it
@@ -110,10 +112,10 @@ estate LLC). Then: "This is a public disclosure filed 28 days after the trade.
 It says what Paul Pelosi bought in July, not what anyone will buy next."
 
 If the user wants to act on it, it goes the long way: a disclosure is weeks
-old, so it is a reason to look at a chart, not a setup. `/trader-scanner`
-and `/trader-entry` decide if there is a trade today; then shares only (the
-config has `allow_options: false`), sized by `/trader-budget`, checked by
-`/trader-risk`, placed by `/trader-broker` only after their yes.
+old, so it is a reason to look at a chart, not a setup. `$trader-scanner`
+and `$trader-entry` decide if there is a trade today; then shares only (the
+config has `allow_options: false`), sized by `$trader-budget`, checked by
+`$trader-risk`, placed by `$trader-broker` only after their yes.
 
 ## The Senate: the manual route
 
@@ -145,12 +147,8 @@ does not click it or automate it. The route:
 
 - Education and tooling, not financial advice. Nothing in this pack is a
   recommendation to buy or sell anything.
-- Paper trading by default (`"paper": true` in `trader/config.json`).
-- Nothing places an order except `/trader-broker`, and only after
-  `/trader-risk` passes AND the user types an explicit yes for that order in
-  the chat, AND the brokerage tool is set to "Needs approval" in Claude
-  (Customize > Connectors > tool permissions) so Claude's own "Allow once /
-  Deny" card appears too. Never "Always allow" an order tool.
+- Paper trading uses the local simulator exclusively.
+- Local paper simulation only. Require a same-day risk PASS and the user's explicit yes for each simulated order.
 - No options, margin, shorting or leverage unless the config allows it and
   the user confirms.
 - Congressional trades are PUBLIC disclosures filed up to 45 days after the

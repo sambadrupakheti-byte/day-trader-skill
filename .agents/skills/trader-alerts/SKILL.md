@@ -12,33 +12,32 @@ description: >-
   risk check. Use when the user says "alert me when", "tell me if TSLA hits",
   "watch my stop", "watch my trade", "remind me to close by 3:55", "is the
   market open", "when does the market open", "get me a price", or right
-  after /trader-exit writes a plan.
+  after $trader-exit writes a plan.
 argument-hint: "[ticker] [price]"
 ---
+
+Run commands from the repository root using the selected Python environment. On Windows, use `py -3` if `python` is unavailable.
 
 # trader-alerts
 
 Price Alerts watches the numbers so the user does not have to stare at a
 chart. An alert is information, never an order: when a stop alert rings,
 nothing is sold by this skill. With a bracket order the stop-loss and the
-take-profit already sit at the broker and do the work; the alerts tell the
-user what happened and when it is time to be flat.
-
-`${CLAUDE_SKILL_DIR}` below is this skill's folder (where this SKILL.md lives).
+take-profit are scenario levels. Alerts flag crossings for manual review.
 
 ```bash
-python3 "${CLAUDE_SKILL_DIR}/alerts.py" clock                          # NYSE open or closed, next open
-python3 "${CLAUDE_SKILL_DIR}/alerts.py" add --from-plan                # stop, target, flat by close from trader/plan.json
-python3 "${CLAUDE_SKILL_DIR}/alerts.py" add --opening-bell
-python3 "${CLAUDE_SKILL_DIR}/alerts.py" add --symbol TSLA --stop 358.32
-python3 "${CLAUDE_SKILL_DIR}/alerts.py" add --symbol TSLA --target 370.04
-python3 "${CLAUDE_SKILL_DIR}/alerts.py" add --at 15:55 --label "flat by close" --before-close
-python3 "${CLAUDE_SKILL_DIR}/alerts.py" add --symbol KO --pct 3
-python3 "${CLAUDE_SKILL_DIR}/alerts.py" check                          # exit 0 = something rang
-python3 "${CLAUDE_SKILL_DIR}/alerts.py" quote TSLA --write             # -> trader/prices.json
-python3 "${CLAUDE_SKILL_DIR}/alerts.py" quote --holdings --write       # portfolio + plan tickers
-python3 "${CLAUDE_SKILL_DIR}/alerts.py" list
-python3 "${CLAUDE_SKILL_DIR}/alerts.py" reset tsla-plan-stop
+python "trader-alerts/alerts.py" clock                          # NYSE open or closed, next open
+python "trader-alerts/alerts.py" add --from-plan                # stop, target, flat by close from trader/plan.json
+python "trader-alerts/alerts.py" add --opening-bell
+python "trader-alerts/alerts.py" add --symbol TSLA --stop 358.32
+python "trader-alerts/alerts.py" add --symbol TSLA --target 370.04
+python "trader-alerts/alerts.py" add --at 15:55 --label "flat by close" --before-close
+python "trader-alerts/alerts.py" add --symbol KO --pct 3
+python "trader-alerts/alerts.py" check                          # exit 0 = something rang
+python "trader-alerts/alerts.py" quote TSLA --write             # -> trader/prices.json
+python "trader-alerts/alerts.py" quote --holdings --write       # portfolio + plan tickers
+python "trader-alerts/alerts.py" list
+python "trader-alerts/alerts.py" reset tsla-plan-stop
 ```
 
 `--now "2026-10-19 15:55"` pins the clock (New York time); `--offline DIR`
@@ -78,12 +77,9 @@ close, so "flat by close" at 15:55 rings at 12:55 on those days.
 - `stooq`: `stooq.com/q/l/?s=tsla.us&f=sd2t2ohlcv&h&e=csv`, Stooq's free CSV.
   It answered 404 on 2026-10-13; the parser stays for when it is back.
 - Free quotes are unofficial, delayed and can lag. They are fine for alerts
-  and for checking a size, not for timing an order. The broker's price is the
-  one that fills. Each price in `trader/prices.json` keeps its quote time, and
+  and for checking a size, not for timing an order. Use a separately chosen price for a simulated fill. Each price in `trader/prices.json` keeps its quote time, and
   trader-risk only uses one under 15 minutes old.
-- If both are down, read the price from the broker connector (Alpaca
-  `get_stock_snapshot`, IBKR `get_price_snapshot`) and write it into
-  `trader/prices.json` as `{"as_of": "...Z", "prices": {"TSLA": 366.48}}`.
+- If both feeds are down, report the missing quote. For replay, use a timestamped fixture or a researched price and label it as such.
 
 ## The NYSE clock
 
@@ -105,13 +101,10 @@ holiday list is unknown.
 
 1. Right after trader-exit writes the plan, run `add --from-plan`. Confirm
    the three alerts back to the user: the stop, the target and the flat-by time.
-2. Run `check` while the trade is open: every few minutes from a Claude
-   scheduled task or `/loop`. Each run fetches only the tickers in today's
+2. Run `check` while the trade is open: manually or in a read-only scheduled check. Each run fetches only the tickers in today's
    rules and rings each alert once. A check reads the latest delayed quote;
    it is not a live feed, and a price can pass a level between two checks.
-3. Tell the user what rang in one line each. A stop or target alert means the
-   bracket order has probably filled: check `get_open_position` and record the
-   fill with trader-broker. "Flat by close" means close anything still open:
+3. Tell the user what rang in one line each. A stop or target alert marks a possible simulated fill. Verify the scenario before recording it with trader-broker. "Flat by close" means close anything still open:
    trader-broker `flatten`, then trader-risk, then the user's yes. Never act
    for them.
 
@@ -151,10 +144,6 @@ live, and never predicts where a price is going.
 ## Safety
 
 - Education and tooling, not financial advice. A PASS is a rules check, not a recommendation.
-- Paper trading by default (`"paper": true`). Going live is the user's own decision, in their own config.
-- Nothing in this pack places an order except trader-broker, and only when all three hold: trader-risk
-  passed that exact order today, the user typed an explicit yes for that one order in the chat, and the
-  user clicked Allow once on Claude's own card because the order tool is set to "Needs approval"
-  (Customize > Connectors > tool permissions). Never set an order tool to "Always allow".
+- Paper trading uses the local simulator exclusively.
+- Local paper simulation only. Require a same-day risk PASS and the user's explicit yes for each simulated order.
 - No options, margin, short selling or leverage unless the config allows it and the user confirms.
-- Broker keys live in environment variables or the Claude Desktop config, never in the chat.

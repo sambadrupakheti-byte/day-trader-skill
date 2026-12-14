@@ -14,9 +14,11 @@ description: >-
   BLOCK with the reason and records the verdicts so trader-broker only shows
   an order that passed. Use when the user says "check my order", "is this
   safe", "risk check", "does this break my rules", "can I take this trade",
-  "how much have I risked today", or before /trader-broker, always.
+  "how much have I risked today", or before $trader-broker, always.
 argument-hint: "[path to orders.json]"
 ---
+
+Run commands from the repository root using the selected Python environment. On Windows, use `py -3` if `python` is unavailable.
 
 # trader-risk
 
@@ -26,13 +28,11 @@ BLOCK is final for that order: it does not go to the user for a yes, and it
 does not go to the broker. Most people who day trade lose money. These limits
 keep each loss and each day's losses small. They do not make a trade win.
 
-`${CLAUDE_SKILL_DIR}` below is this skill's folder (where this SKILL.md lives).
-
 ```bash
-python3 "${CLAUDE_SKILL_DIR}/check.py"                           # trader/ files; writes trader/state/risk.json
-python3 "${CLAUDE_SKILL_DIR}/check.py" --json
-python3 "${CLAUDE_SKILL_DIR}/check.py" --no-write                # look without recording
-python3 "${CLAUDE_SKILL_DIR}/check.py" --now "2026-10-19 10:15"  # pin the clock (New York time)
+python "trader-risk/check.py"                           # trader/ files; writes trader/state/risk.json
+python "trader-risk/check.py" --json
+python "trader-risk/check.py" --no-write                # look without recording
+python "trader-risk/check.py" --now "2026-10-19 10:15"  # pin the clock (New York time)
 ```
 
 ## What it reads and writes
@@ -151,7 +151,7 @@ it is after the 3:30 entry cutoff: it is an exit.
 
 - A PASS only means the order is allowed to be shown to the user. It is not a yes.
 - Every number comes from the config, the order, the portfolio, the prices or the broker log.
-- Free Yahoo prices are unofficial and can lag; the broker's price is the one that fills, and a
+- Free Yahoo prices are unofficial and can lag; a simulated fill uses a separately chosen price, and a
   stop can fill worse than its price in a fast market.
 
 ## What it never does
@@ -163,10 +163,6 @@ treats a PASS as the user's yes.
 ## Safety
 
 - Education and tooling, not financial advice. A PASS is a rules check, not a recommendation.
-- Paper trading by default (`"paper": true`). Going live is the user's own decision, in their own config.
-- Nothing in this pack places an order except trader-broker, and only when all three hold: trader-risk
-  passed that exact order today, the user typed an explicit yes for that one order in the chat, and the
-  user clicked Allow once on Claude's own card because the order tool is set to "Needs approval"
-  (Customize > Connectors > tool permissions). Never set an order tool to "Always allow".
+- Paper trading uses the local simulator exclusively.
+- Local paper simulation only. Require a same-day risk PASS and the user's explicit yes for each simulated order.
 - No options, margin, short selling or leverage unless the config allows it and the user confirms.
-- Broker keys live in environment variables or the Claude Desktop config, never in the chat.

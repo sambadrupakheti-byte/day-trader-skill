@@ -60,6 +60,7 @@ so trader-broker only shows an order as ready if THIS exact order passed today.
 """
 
 import argparse
+import math
 import datetime
 import hashlib
 import json
@@ -277,9 +278,10 @@ def fingerprint(order):
 
 def _f(x):
     try:
-        return float(x)
-    except (TypeError, ValueError):
+        value = float(x)
+    except (TypeError, ValueError, OverflowError):
         return None
+    return value if not isinstance(x, bool) and math.isfinite(value) else None
 
 
 def money(x):
